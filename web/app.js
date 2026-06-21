@@ -3,6 +3,7 @@
 // ----------------------------- state ----------------------------- //
 const state = {
   annotatorId: null,
+  dataset: "no_opt", // which question set is being shown: "no_opt" | "opt"
   samples: [],
   answers: {},      // session_key -> {identity_revealed, verdict, confidence, ...}
   current: 0,       // index into samples
@@ -55,12 +56,23 @@ async function doLogin() {
   state.annotatorId = res.annotator_id;
   state.answers = res.results || {};
 
-  const samples = await (await fetch("/api/samples")).json();
-  state.samples = samples;
-
   $("#who-id").textContent = state.annotatorId;
   $("#login-screen").classList.add("hidden");
   $("#app").classList.remove("hidden");
+
+  await loadDataset(state.dataset);
+}
+
+// ---------------------------- dataset ---------------------------- //
+async function loadDataset(dataset) {
+  state.dataset = dataset;
+  const samples = await (await fetch(`/api/samples?dataset=${encodeURIComponent(dataset)}`)).json();
+  state.samples = samples;
+
+  // reflect the active toggle button
+  document.querySelectorAll(".ds-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.dataset === dataset);
+  });
 
   buildGrid();
   // jump to first unanswered, else first
@@ -68,6 +80,11 @@ async function doLogin() {
     (s) => !state.answers[s.session_key]
   );
   goTo(firstUnanswered === -1 ? 0 : firstUnanswered);
+}
+
+function switchDataset(dataset) {
+  if (!dataset || dataset === state.dataset) return;
+  loadDataset(dataset);
 }
 
 // ----------------------------- grid ------------------------------ //
@@ -274,6 +291,10 @@ function init() {
 
   $("#submit-btn").addEventListener("click", submitCurrent);
   $("#prev-btn").addEventListener("click", () => goTo(state.current - 1));
+
+  document.querySelectorAll(".ds-btn").forEach((b) => {
+    b.addEventListener("click", () => switchDataset(b.dataset.dataset));
+  });
 
   document
     .querySelectorAll('input[name="identity"], input[name="verdict"], input[name="confidence"]')

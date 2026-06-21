@@ -16,7 +16,7 @@ import re
 import sys
 import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 # --------------------------------------------------------------------------- #
 # Paths
@@ -25,7 +25,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(ROOT, "web")
 IMG_DIR = os.path.join(ROOT, "Img")
 RESULTS_DIR = os.path.join(ROOT, "results")
-SAMPLES_PATH = os.path.join(ROOT, "human_eval", "no_opt", "human_eval_samples.json")
+HUMAN_EVAL_DIR = os.path.join(ROOT, "human_eval")
+
+# Available datasets -> path to their samples file.
+DATASETS = {
+    "no_opt": os.path.join(HUMAN_EVAL_DIR, "no_opt", "human_eval_samples.json"),
+    "opt": os.path.join(HUMAN_EVAL_DIR, "opt", "human_eval_samples.json"),
+}
+DEFAULT_DATASET = "no_opt"
 
 sys.path.insert(0, ROOT)
 from student_facts import STUDENT_FACTS  # noqa: E402
@@ -77,9 +84,9 @@ def display_name_from_facts(facts):
     return first
 
 
-def build_samples():
+def build_samples(path, dataset):
     """Load the raw samples and enrich each with model facts / image flags."""
-    with open(SAMPLES_PATH, "r", encoding="utf-8") as f:
+    with open(path, "r", encoding="utf-8") as f:
         raw = json.load(f)
 
     out = []
@@ -90,6 +97,7 @@ def build_samples():
         out.append(
             {
                 "idx": idx,
+                "dataset": dataset,
                 "session_key": s.get("session_key"),
                 "prompt_id": s.get("prompt_id"),
                 "model": model,
@@ -102,8 +110,18 @@ def build_samples():
     return out
 
 
-SAMPLES = build_samples()
-print(f"Loaded {len(SAMPLES)} samples.")
+# dataset name -> list of enriched samples
+SAMPLES_BY_DATASET = {
+    name: build_samples(path, name) for name, path in DATASETS.items()
+}
+# flat lookup of every sample by session_key (keys are unique across datasets)
+SAMPLE_BY_KEY = {
+    s["session_key"]: s
+    for samples in SAMPLES_BY_DATASET.values()
+    for s in samples
+}
+for name, samples in SAMPLES_BY_DATASET.items():
+    print(f"Loaded {len(samples)} samples for dataset '{name}'.")
 
 
 # --------------------------------------------------------------------------- #
@@ -209,7 +227,13 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/samples":
-            self._send_json(SAMPLES)
+            qs = parse_qs(urlparse(self.path).query)
+            dataset = (qs.get("dataset", [DEFAULT_DATASET])[0] or DEFAULT_DATASET)
+            samples = SAMPLES_BY_DATASET.get(dataset)
+            if samples is None:
+                self.send_error(404, "Unknown dataset")
+                return
+            self._send_json(samples)
             return
 
         if path.startswith("/img/"):
@@ -244,7 +268,10 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "annotator_id": annotator_id,
                     "results": existing,
-                    "total": len(SAMPLES),
+                    "totals": {
+                        name: len(samples)
+                        for name, samples in SAMPLES_BY_DATASET.items()
+                    },
                 }
             )
             return
@@ -258,9 +285,10 @@ class Handler(BaseHTTPRequestHandler):
 
             results = load_results(annotator_id)
             # find idx/prompt_id/model for this session for a richer record
-            meta = next((s for s in SAMPLES if s["session_key"] == session_key), {})
+            meta = SAMPLE_BY_KEY.get(session_key, {})
             results[session_key] = {
                 "session_key": session_key,
+                "dataset": meta.get("dataset"),
                 "idx": meta.get("idx"),
                 "prompt_id": meta.get("prompt_id"),
                 "model": meta.get("model"),

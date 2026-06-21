@@ -75,6 +75,34 @@ html, body {
 .sidebar-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
 .who { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
 .who strong { color: var(--text); }
+.dataset-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 10px;
+  background: #eef0f3;
+  border-radius: 8px;
+}
+.ds-btn {
+  flex: 1;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.ds-btn:hover { color: var(--text); }
+.ds-btn.active {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
 .progress { display: flex; align-items: center; gap: 8px; }
 .progress-bar { flex: 1; height: 8px; background: #eef0f3; border-radius: 6px; overflow: hidden; }
 .progress-fill { height: 100%; width: 0%; background: var(--green); transition: width .25s; }
