@@ -46,7 +46,7 @@ From the project root:
 ```bash
 py server.py        # Windows
 # or
-python3 server.py   # macOS / Linux
+python3 server.py   
 ```
 
 Then open **http://localhost:8000** in a browser.
