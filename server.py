@@ -142,6 +142,34 @@ def results_path(annotator_id):
     return os.path.join(folder, "results.json")
 
 
+def list_annotators():
+    """Return existing annotators (folder names under RESULTS_DIR) with their
+    answered count, most-recently-active first."""
+    if not os.path.isdir(RESULTS_DIR):
+        return []
+    out = []
+    for name in os.listdir(RESULTS_DIR):
+        folder = os.path.join(RESULTS_DIR, name)
+        path = os.path.join(folder, "results.json")
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            count = len(data) if isinstance(data, dict) else 0
+        except (json.JSONDecodeError, OSError):
+            count = 0
+        out.append({
+            "annotator_id": name,
+            "answered_count": count,
+            "mtime": os.path.getmtime(path),
+        })
+    out.sort(key=lambda a: a["mtime"], reverse=True)
+    for a in out:
+        a.pop("mtime", None)
+    return out
+
+
 def load_results(annotator_id):
     path = results_path(annotator_id)
     if os.path.exists(path):
@@ -224,6 +252,10 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/static/"):
             name = os.path.basename(path)
             self._send_file(os.path.join(WEB_DIR, name))
+            return
+
+        if path == "/api/annotators":
+            self._send_json(list_annotators())
             return
 
         if path == "/api/samples":

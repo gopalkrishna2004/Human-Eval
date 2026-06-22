@@ -54,6 +54,24 @@ html, body {
   background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
 }
 #start-btn:hover { background: #1d4ed8; }
+.recent-annotators { margin-top: 18px; text-align: left; }
+.recent-label {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
+}
+.recent-list { display: flex; flex-direction: column; gap: 8px; }
+.recent-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 9px 12px; cursor: pointer;
+  background: var(--accent-soft); border: 1px solid var(--border);
+  border-radius: 8px; font-size: 14px; color: var(--text, #111);
+  transition: background .12s, border-color .12s;
+}
+.recent-chip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.recent-chip:hover .recent-count { color: #e0e7ff; }
+.recent-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-count { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+
 .login-error { color: #dc2626; font-size: 13px; min-height: 18px; margin: 10px 0 0; }
 .login-note { color: var(--muted); font-size: 12px; margin: 14px 0 0; line-height: 1.5; }
 

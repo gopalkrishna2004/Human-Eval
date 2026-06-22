@@ -16,6 +16,12 @@
       <label for="annotator-input">Enter your Annotator ID</label>
       <input id="annotator-input" type="text" placeholder="e.g. annotator_01" autocomplete="off" />
       <button id="start-btn">Start annotating</button>
+
+      <div id="recent-annotators" class="recent-annotators hidden">
+        <div class="recent-label">Continue as</div>
+        <div id="recent-list" class="recent-list"></div>
+      </div>
+
       <p id="login-error" class="login-error"></p>
       <p class="login-note">Your answers are saved to a folder named after this ID. Re-enter the same ID later to resume.</p>
     </div>

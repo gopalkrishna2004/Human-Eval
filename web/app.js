@@ -40,8 +40,37 @@ async function postJSON(url, payload) {
 }
 
 // ----------------------------- login ----------------------------- //
-async function doLogin() {
-  const id = $("#annotator-input").value.trim();
+// Show "Continue as ..." chips for annotators who already have saved results.
+async function loadRecentAnnotators() {
+  const box = $("#recent-annotators");
+  const list = $("#recent-list");
+  let annotators = [];
+  try {
+    annotators = await (await fetch("/api/annotators")).json();
+  } catch (e) {
+    annotators = [];
+  }
+  list.innerHTML = "";
+  if (!Array.isArray(annotators) || annotators.length === 0) {
+    box.classList.add("hidden");
+    return;
+  }
+  annotators.forEach((a) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "recent-chip";
+    chip.innerHTML =
+      `<span class="recent-name"></span>` +
+      `<span class="recent-count">${a.answered_count} answered</span>`;
+    chip.querySelector(".recent-name").textContent = a.annotator_id;
+    chip.addEventListener("click", () => doLogin(a.annotator_id));
+    list.appendChild(chip);
+  });
+  box.classList.remove("hidden");
+}
+
+async function doLogin(presetId) {
+  const id = (presetId != null ? presetId : $("#annotator-input").value).trim();
   const errEl = $("#login-error");
   errEl.textContent = "";
   if (!id) {
@@ -284,10 +313,11 @@ async function submitCurrent() {
 
 // ----------------------------- wiring ---------------------------- //
 function init() {
-  $("#start-btn").addEventListener("click", doLogin);
+  $("#start-btn").addEventListener("click", () => doLogin());
   $("#annotator-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter") doLogin();
   });
+  loadRecentAnnotators();
 
   $("#submit-btn").addEventListener("click", submitCurrent);
   $("#prev-btn").addEventListener("click", () => goTo(state.current - 1));
